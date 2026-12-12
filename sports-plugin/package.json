@@ -1,0 +1,14 @@
+{
+  "name": "gameday-sports",
+  "version": "2.0.0",
+  "description": "Game Day Sports Pebble plugin",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "author": "Tyler Moore",
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  },
+  "private": true
+}

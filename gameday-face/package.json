@@ -1,0 +1,48 @@
+{
+  "name": "gameday-face",
+  "author": "Tyler Moore",
+  "version": "2.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Game Day",
+    "uuid": "73e5a4f0-f262-46ba-928f-77f732d1dddd",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "slot",
+      "label",
+      "score",
+      "status",
+      "live",
+      "color",
+      "dark",
+      "count",
+      "scored"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "LaunchApps",
+        "reason": "To switch back to your usual watchface after the game ends",
+        "required": true
+      }
+    ]
+  }
+}

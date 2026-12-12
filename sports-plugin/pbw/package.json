@@ -1,0 +1,228 @@
+{
+  "name": "gameday-sports",
+  "author": "Tyler Moore",
+  "version": "2.1.0",
+  "pebble": {
+    "displayName": "Game Day Sports",
+    "uuid": "685729a8-2505-469e-9515-f688c6960029",
+    "sdkVersion": "3",
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "statsapi.mlb.com"
+          ]
+        },
+        "reason": "To get MLB game schedules and live scores (MLB Stats API)",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api-web.nhle.com"
+          ]
+        },
+        "reason": "To get NHL game schedules and live scores (NHL web API)",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "cdn.nba.com"
+          ]
+        },
+        "reason": "To get NBA game schedules and live scores (NBA data feed)",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "site.api.espn.com"
+          ]
+        },
+        "reason": "To get NFL schedules and live scores (the NFL has no public API, so this uses ESPN)",
+        "required": false
+      }
+    ],
+    "plugin": {
+      "description": "Live games and schedules for the MLB, NHL, NBA and NFL teams the user follows, in the user's priority order. gameday/game: one instance per followed team (priority order) with its game in progress, else today's upcoming game, else today's final; rank orders them for display (live first, by priority). gameday/upcoming: followed teams' games in the next ~7 days. gameday/settings: followed teams, the watchface to return to, lead minutes. gameday/team: every team in the four leagues.",
+      "script": "plugin.js",
+      "sources": [
+        {
+          "category": "gameday",
+          "items": [
+            "game"
+          ],
+          "properties": {
+            "name": [
+              "shortText"
+            ],
+            "team": [
+              "shortText"
+            ],
+            "league": [
+              "shortText"
+            ],
+            "color": [
+              "shortText"
+            ],
+            "state": [
+              "shortText"
+            ],
+            "matchup": [
+              "shortText"
+            ],
+            "score": [
+              "shortText"
+            ],
+            "status": [
+              "shortText"
+            ],
+            "game_id": [
+              "shortText"
+            ],
+            "priority": [
+              "numericValue"
+            ],
+            "rank": [
+              "numericValue"
+            ],
+            "live": [
+              "boolean"
+            ],
+            "text_dark": [
+              "boolean"
+            ],
+            "starts_at": [
+              "timestamp"
+            ],
+            "us_score": [
+              "numericValue"
+            ],
+            "them_score": [
+              "numericValue"
+            ]
+          },
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 60
+        },
+        {
+          "category": "gameday",
+          "items": [
+            "upcoming"
+          ],
+          "properties": {
+            "name": [
+              "shortText"
+            ],
+            "team": [
+              "shortText"
+            ],
+            "league": [
+              "shortText"
+            ],
+            "priority": [
+              "numericValue"
+            ],
+            "starts_at": [
+              "timestamp"
+            ],
+            "matchup": [
+              "shortText"
+            ],
+            "game_id": [
+              "shortText"
+            ]
+          },
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 3600
+        },
+        {
+          "category": "gameday",
+          "items": [
+            "settings"
+          ],
+          "properties": {
+            "teams": [
+              "longText"
+            ],
+            "home_face": [
+              "shortText"
+            ],
+            "lead_minutes": [
+              "numericValue"
+            ],
+            "score_buzz": [
+              "boolean"
+            ]
+          },
+          "supportsMultiple": false,
+          "suggestedRefreshIntervalSec": 3600
+        },
+        {
+          "category": "gameday",
+          "items": [
+            "team"
+          ],
+          "properties": {
+            "name": [
+              "shortText"
+            ],
+            "league": [
+              "shortText"
+            ],
+            "abbrev": [
+              "shortText"
+            ],
+            "color": [
+              "shortText"
+            ]
+          },
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 86400
+        }
+      ],
+      "actions": [
+        {
+          "name": "set_settings",
+          "description": "Save Game Day settings: which teams to follow (in priority order), the watchface to return to after games, how many minutes early to switch, and whether to buzz when a followed team scores. Only use when the user changes these in Game Day settings.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "teams": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Team keys like 'nhl:COL' or 'nfl:DEN', highest priority first."
+              },
+              "homeFace": {
+                "type": "string",
+                "description": "UUID of the watchface to return to; empty for the previous app."
+              },
+              "leadMinutes": {
+                "type": "number",
+                "description": "Minutes before the start time to switch (0-30)."
+              },
+              "scoreBuzz": {
+                "type": "boolean",
+                "description": "Vibrate (three quick pulses) when a followed team scores."
+              }
+            },
+            "additionalProperties": false
+          },
+          "targets": [
+            "gameday/settings",
+            "gameday/game",
+            "gameday/upcoming"
+          ]
+        }
+      ]
+    },
+    "projectType": "plugin"
+  }
+}

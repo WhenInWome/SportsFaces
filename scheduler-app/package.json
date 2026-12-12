@@ -1,0 +1,61 @@
+{
+  "name": "gameday-scheduler",
+  "author": "Tyler Moore",
+  "version": "2.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Game Day Scheduler",
+    "uuid": "54f707fb-681d-4cce-8d55-95d25255a286",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "configPage": "config.html",
+    "messageKeys": [
+      "hello",
+      "idx",
+      "when",
+      "label",
+      "commit",
+      "booked",
+      "error"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "LaunchApps",
+        "reason": "To open the Game Day face at game time",
+        "required": true
+      },
+      {
+        "name": "ReadApps",
+        "reason": "To let you pick the watchface to return to after games",
+        "required": false
+      },
+      {
+        "name": "InvokeAction",
+        "plugin": "685729a8-2505-469e-9515-f688c6960029",
+        "reason": "To save your teams, priority order and usual watchface in Game Day Sports",
+        "required": true
+      }
+    ]
+  }
+}

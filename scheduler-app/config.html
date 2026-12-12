@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Game Day</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,-apple-system,sans-serif;margin:0;padding:20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:14px;margin:26px 0 8px;text-transform:uppercase;letter-spacing:.05em;opacity:.7}
+.hint{font-size:13px;opacity:.7;margin:6px 0}
+select,input[type=number]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit}
+.row{display:flex;gap:8px;margin-top:8px}.row select{flex:1}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(128,128,128,.2)}
+.rank{width:20px;text-align:right;opacity:.6;font-variant-numeric:tabular-nums}
+.swatch{width:14px;height:14px;border-radius:4px;flex:0 0 auto}
+.name{flex:1}.league{font-size:11px;opacity:.6;margin-left:4px}
+label.check{display:flex;align-items:center;gap:10px;padding:8px 0}label.check input{width:20px;height:20px}
+li button{width:34px;height:34px;padding:0;font-size:16px;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit}
+li button:disabled{opacity:.25}
+button.add{padding:0 16px;border-radius:8px;border:0;background:#33006f;color:#fff;font-weight:600}
+button.save{width:100%;margin-top:26px;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#33006f;color:#fff}
+#plan{margin-top:16px;padding:10px;border-radius:8px;background:rgba(128,128,128,.15);font-size:14px;white-space:pre-line}
+#plan:empty{display:none}.empty{opacity:.6;padding:10px 0}
+</style></head><body>
+<h1>Game Day</h1><p class="hint" id="status">Connecting…</p>
+
+<h2>Your teams</h2>
+<p class="hint">Top of the list wins. If games start at the same time, or a higher team's game starts while another is on, the watch shows the higher team.</p>
+<ol id="teams"></ol>
+<div class="row">
+  <select id="league"><option value="mlb">MLB</option><option value="nhl">NHL</option><option value="nba">NBA</option><option value="nfl">NFL</option></select>
+  <select id="pick"></select>
+  <button class="add" id="add">Add</button>
+</div>
+
+<h2>Your usual watchface</h2>
+<select id="face"><option value="">(go back to the previous app)</option></select>
+<p class="hint">After the game, Game Day switches back to this face.</p>
+
+<h2>Alerts</h2>
+<label class="check"><input type="checkbox" id="buzz"> Buzz when my team scores</label>
+<p class="hint">Three quick pulses whenever a team you follow scores during a game on the Game Day face.</p>
+
+<h2>Switch early</h2>
+<input type="number" id="lead" min="0" max="30" step="1">
+<p class="hint">Minutes before the scheduled start.</p>
+
+<button class="save" id="save">Save and update schedule</button>
+<div id="plan"></div>
+
+<script>
+var $=function(id){return document.getElementById(id);};
+var LEAGUES={mlb:"MLB",nhl:"NHL",nba:"NBA",nfl:"NFL"};
+var catalogue=[],byKey={},chosen=[];
+
+function renderTeams(){
+  var list=$("teams");list.innerHTML="";
+  if(!chosen.length){var li=document.createElement("li");li.className="empty";li.textContent="No teams yet. Add one below.";list.appendChild(li);}
+  chosen.forEach(function(key,i){
+    var t=byKey[key]||{name:key,league:key.split(":")[0],color:"888888"};
+    var li=document.createElement("li");
+    li.innerHTML='<span class="rank">'+(i+1)+'</span><span class="swatch"></span><span class="name"></span>';
+    li.querySelector(".swatch").style.background="#"+t.color;
+    var name=li.querySelector(".name");name.textContent=t.name;
+    var lg=document.createElement("span");lg.className="league";lg.textContent=LEAGUES[t.league]||"";name.appendChild(lg);
+    [["▲",-1],["▼",1]].forEach(function(b){
+      var btn=document.createElement("button");btn.textContent=b[0];btn.disabled=(i+b[1]<0||i+b[1]>=chosen.length);
+      btn.onclick=function(){var j=i+b[1];var tmp=chosen[j];chosen[j]=chosen[i];chosen[i]=tmp;renderTeams();};
+      li.appendChild(btn);
+    });
+    var rm=document.createElement("button");rm.textContent="✕";rm.onclick=function(){chosen.splice(i,1);renderTeams();fillPick();};
+    li.appendChild(rm);list.appendChild(li);
+  });
+}
+
+function fillPick(){
+  var league=$("league").value,pick=$("pick");pick.innerHTML="";
+  catalogue.filter(function(t){return t.league===league&&chosen.indexOf(t.key)===-1;})
+    .sort(function(a,b){return a.name<b.name?-1:1;})
+    .forEach(function(t){var o=document.createElement("option");o.value=t.key;o.textContent=t.name;pick.appendChild(o);});
+}
+
+$("league").onchange=fillPick;
+$("add").onclick=function(){var key=$("pick").value;if(key&&chosen.indexOf(key)===-1){chosen.push(key);renderTeams();fillPick();}};
+
+Pebble.addEventListener("ready",function(e){
+  if(e.target!=="pkjs")return;
+  Pebble.sendMessage("pkjs",{type:"load"}).then(function(r){
+    if(r.error){$("status").textContent=r.error;return;}
+    catalogue=r.teams||[];catalogue.forEach(function(t){byKey[t.key]=t;});
+    chosen=(r.settings.teams||[]).slice();
+    $("lead").value=r.settings.leadMinutes;
+    $("buzz").checked=r.settings.scoreBuzz!==false;
+    (r.faces||[]).forEach(function(f){var o=document.createElement("option");o.value=f.uuid;o.textContent=f.name;if(f.uuid===r.settings.homeFace)o.selected=true;$("face").appendChild(o);});
+    renderTeams();fillPick();
+    $("status").textContent=r.faces&&r.faces.length?"Pick your teams and put them in order.":"Couldn't list your watchfaces. Allow \"Read apps\" for Game Day Scheduler.";
+  });
+});
+
+$("save").onclick=function(){
+  $("status").textContent="Saving…";
+  Pebble.sendMessage("pkjs",{type:"save",teams:chosen,homeFace:$("face").value,leadMinutes:parseInt($("lead").value,10)||0,scoreBuzz:$("buzz").checked}).then(function(r){
+    if(!r.ok){$("status").textContent="Couldn't save: "+(r.error||"unknown error");return;}
+    $("status").textContent="Saved. If the scheduler isn't open on the watch, open it once to book the alarms.";
+    $("plan").textContent=r.planned.length?"Booked:\n"+r.planned.map(function(p){return p.label;}).join("\n"):"No games for your teams in the next week.";
+  });
+};
+</script></body></html>
