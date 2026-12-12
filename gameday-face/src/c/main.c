@@ -23,6 +23,9 @@ static Game s_games[MAX_SLOTS];
 static Game s_pending[MAX_SLOTS];
 static int s_count = 0;
 static bool s_have_data = false;
+static char s_problem[96];     // why scores aren't loading, from the phone
+static bool s_phone_silent = false;  // nothing at all from the phone yet
+static AppTimer *s_silence_timer;
 
 static GColor card_color(const Game *game) {
 #ifdef PBL_COLOR
@@ -90,8 +93,14 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   int side = PBL_IF_ROUND_ELSE(bounds.size.w / 12, 4);
 
   if (s_count == 0) {
-    draw_text(ctx, s_have_data ? "No game today" : "Loading scores...", FONT_KEY_GOTHIC_24,
-              GRect(side, area_top + 10, bounds.size.w - 2 * side, 60), GColorLightGray);
+    const char *msg = s_problem[0] ? s_problem
+                    : s_have_data ? "No game today"
+                    : s_phone_silent ? "No reply from your phone. Is the Pebble app open and connected?"
+                    : "Loading scores...";
+    const char *font = (s_problem[0] || s_phone_silent) ? FONT_KEY_GOTHIC_18 : FONT_KEY_GOTHIC_24;
+    draw_text(ctx, msg, font,
+              GRect(side, area_top + 6, bounds.size.w - 2 * side, area_bottom - area_top - 6),
+              PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
     return;
   }
 
@@ -120,6 +129,13 @@ static const uint32_t SCORE_PULSES[] = { 90, 90, 90, 90, 90 };
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
   (void)context;
+  s_phone_silent = false;
+  if (s_silence_timer) { app_timer_cancel(s_silence_timer); s_silence_timer = NULL; }
+  Tuple *problem_t = dict_find(iter, MESSAGE_KEY_problem);
+  if (problem_t) {
+    strncpy(s_problem, problem_t->value->cstring, sizeof(s_problem) - 1);
+    layer_mark_dirty(s_canvas);
+  }
   if (dict_find(iter, MESSAGE_KEY_scored)) {
     vibes_enqueue_custom_pattern((VibePattern){ .durations = SCORE_PULSES,
                                                 .num_segments = ARRAY_LENGTH(SCORE_PULSES) });
@@ -153,6 +169,13 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   }
 }
 
+static void silence_timeout(void *data) {
+  (void)data;
+  s_silence_timer = NULL;
+  s_phone_silent = true;
+  layer_mark_dirty(s_canvas);
+}
+
 static void window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   s_canvas = layer_create(layer_get_bounds(root));
@@ -177,6 +200,7 @@ static void init(void) {
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
 
   app_message_register_inbox_received(inbox_received);
+  s_silence_timer = app_timer_register(45000, silence_timeout, NULL);
   app_message_open(256, 64);
 }
 

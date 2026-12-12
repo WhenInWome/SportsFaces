@@ -124,8 +124,11 @@ Pebble.addEventListener('ready', function () {
     if (p.score_buzz && p.score_buzz.boolean) scoreBuzz = p.score_buzz.boolean.value !== false;
   }, function () {});
   games.watchGames(function (list) {
+    queue.send({ problem: '' });
     render(list);
     checkScores(list);
     maybeReturn(list);
-  }, log);
+  }, log, function (text) {
+    queue.send({ problem: text });
+  });
 });

@@ -24,25 +24,54 @@ function gameOf(instance) {
   };
 }
 
-/** Subscribe to every followed team's game; onGames gets them sorted by display rank. */
-function watchGames(onGames, log) {
+var NO_ANSWER_MS = 30 * 1000;
+
+/**
+ * Subscribe to every followed team's game; onGames gets them sorted by display rank.
+ * onProblem(text) gets a short, watch-sized explanation when scores can't be loaded.
+ */
+function watchGames(onGames, log, onProblem) {
+  onProblem = onProblem || function () {};
   if (!Pebble.subscribeToSource) {
     log('This Pebble app has no plugin support. Update to mobile app 2.0+ (or enable the preview).');
+    onProblem('Update the Pebble phone app (plugins need 2.0+)');
     return null;
   }
+  var answered = false;
+  setTimeout(function () {
+    if (!answered) {
+      log('gameday/game: no answer after ' + NO_ANSWER_MS / 1000 + ' s');
+      onProblem('No answer from Game Day Sports. Is the plugin installed?');
+    }
+  }, NO_ANSWER_MS);
   return Pebble.subscribeToSource({
     category: 'gameday',
     item: 'game',
     onData: function (envelope) {
+      answered = true;
       var list = (envelope.instances || []).map(gameOf);
       list.sort(function (a, b) { return a.rank - b.rank; });
       onGames(list);
     },
     onError: function (error) {
+      answered = true;
+      onProblem(problemText(error));
       log('gameday/game error ' + error.code + ': ' + error.message +
         (error.code === 'PLUGIN_UNAVAILABLE' ? ' (is Game Day Sports installed?)' : ''));
     },
   });
 }
 
-module.exports = { watchGames: watchGames, gameOf: gameOf };
+/** Watch-sized wording for the plugin errors someone can fix. */
+function problemText(error) {
+  switch (error.code) {
+    case 'PLUGIN_UNAVAILABLE':
+      return 'Game Day Sports missing or offline. Install it and allow its internet permissions.';
+    case 'PERMISSION_DENIED':
+      return 'Permission denied. Check Game Day permissions in the Pebble app.';
+    default:
+      return 'Scores unavailable (' + error.code + ')';
+  }
+}
+
+module.exports = { watchGames: watchGames, gameOf: gameOf, problemText: problemText };

@@ -120,3 +120,26 @@ test('Game Day: no pulses when the option is off', async () => {
   rt.sub.onData({ instances: [gameInst('nhl:COL', 'live', 'nhl-1', { us: 1 })] });
   assert.equal(rt.sent.filter((m) => m.scored).length, 0);
 });
+
+test('Game Day: explains on the watch why scores are not loading', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let rt = fakeRuntime();
+  fresh('gameday-face/src/pkjs/index.js');
+  rt.listeners.ready();
+  rt.sub.onError({ code: 'PLUGIN_UNAVAILABLE', message: 'not installed' });
+  assert.match(rt.sent.find((m) => m.problem).problem, /Game Day Sports missing/);
+
+  rt = fakeRuntime();
+  fresh('gameday-face/src/pkjs/index.js');
+  rt.listeners.ready();
+  t.mock.timers.tick(30 * 1000);
+  assert.match(rt.sent.find((m) => m.problem).problem, /No answer from Game Day Sports/);
+
+  rt = fakeRuntime();
+  fresh('gameday-face/src/pkjs/index.js');
+  rt.listeners.ready();
+  rt.sub.onData({ instances: [] });
+  t.mock.timers.tick(30 * 1000);
+  assert.ok(!rt.sent.some((m) => m.problem), 'data arrived: no problem shown');
+  assert.deepEqual(rt.sent[rt.sent.length - 1], { count: 0 });
+});
